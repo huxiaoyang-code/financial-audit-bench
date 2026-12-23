@@ -1,7 +1,7 @@
 [project]
 name = "financial-audit-bench"
 version = "1.0.0"
-description = "Financial statement audit tasks and synthetic binder generation"
+description = "财务报表审计任务与合成审计资料包生成（中文汉化版）"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

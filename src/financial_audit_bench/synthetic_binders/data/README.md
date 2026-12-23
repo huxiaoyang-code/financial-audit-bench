@@ -1,14 +1,11 @@
-# Generator data
+# 生成器数据
 
-[manifest.json](manifest.json) maps resource IDs to package-relative JSON files.
-The catalog loader reads each resource's `values` and optional `references`.
+[manifest.json](manifest.json) 将资源 ID 映射到相对于数据包的 JSON 文件。目录加载器会读取每个资源的 `values` 以及可选的 `references`。
 
-- `authored/`: identity pools and generation parameters.
-- `registries/`: document mappings.
-- `dp/`: released financial priors, AP/AJE blocks, and their manifest.
+- `authored/`：身份池与生成参数。
+- `registries/`：文档映射。
+- `dp/`：发布的财务先验、AP/AJE 数据块及其清单。
 
-The [DP release guide](../../../../docs/dp-release/README.md) contains the ledger
-and mechanism definitions.
+[差分隐私发布指南](../../../../docs/dp-release/README.md) 中包含计费账本和机制定义。
 
-Keep decimal-sensitive amounts as strings and dates in ISO 8601 format.
-Generation and accounting calculations live in Python.
+涉及小数精度的金额请保持字符串形式，日期请使用 ISO 8601 格式。生成过程与会计计算均在 Python 中完成。

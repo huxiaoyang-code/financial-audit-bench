@@ -319,30 +319,31 @@ def evaluate(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Grade an audit workpaper.")
-    parser.add_argument("--workspace", type=Path, required=True)
+    parser = argparse.ArgumentParser(description="对审计工作底稿评分。")
+    parser.add_argument("--workspace", type=Path, required=True, help="提交工作簿所在的工作区目录。")
     parser.add_argument(
-        "--task", type=Path, required=True, help="Trusted rubric directory."
+        "--task", type=Path, required=True, help="受信任的评分细节目录。"
     )
-    parser.add_argument("--template", type=Path)
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--template", type=Path, help="空白工作底稿模板。")
+    parser.add_argument("--output", type=Path, required=True, help="评分报告输出路径。")
     parser.add_argument(
         "--annotate-only",
         action="store_true",
-        help="Regenerate feedback from an existing report; no grading calls.",
+        help="根据已有报告重新生成反馈批注；不调用评分模型。",
     )
-    parser.add_argument("--automatic-only", action="store_true")
+    parser.add_argument("--automatic-only", action="store_true",
+                        help="仅执行确定性检查，跳过 LLM 评审。")
     parser.add_argument(
         "--recalculation-cache",
         type=Path,
-        help="Host-prepared batch cache; missing or invalid entries are evaluation errors.",
+        help="宿主机准备的批量重算缓存；缺失或无效的缓存项会记为评测错误。",
     )
     parser.add_argument(
-        "--reward", action="store_true", help="Also write Harbor's reward.json."
+        "--reward", action="store_true", help="同时写入 Harbor 的 reward.json。"
     )
     args = parser.parse_args()
     if not args.annotate_only and args.template is None:
-        parser.error("grading requires --template")
+        parser.error("评分需要提供 --template")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     reward_path = args.output.parent / "reward.json"
     if args.reward and not args.annotate_only:
@@ -363,7 +364,7 @@ def main() -> None:
             )
     except Exception as error:
         if args.annotate_only:
-            raise SystemExit(f"Feedback regeneration failed: {error}") from error
+            raise SystemExit(f"反馈重新生成失败（Feedback regeneration failed）：{error}") from error
         report = {
             "score": None,
             "passed": None,
@@ -373,7 +374,7 @@ def main() -> None:
     write_json(args.output, report)
     if args.annotate_only:
         if report["workbook_highlighting"]["status"] != "complete":
-            raise SystemExit("Feedback regeneration failed; see " + str(args.output))
+            raise SystemExit("反馈重新生成失败（Feedback regeneration failed）；请查看 " + str(args.output))
         if not args.reward:
             return
     score = report.get("score")
@@ -382,7 +383,7 @@ def main() -> None:
         or not math.isfinite(score)
         or not 0 <= score <= 1
     ):
-        raise SystemExit("Evaluation failed; see " + str(args.output))
+        raise SystemExit("评测失败（Evaluation failed）；请查看 " + str(args.output))
     if args.reward:
         write_json(reward_path, {"reward": score})
 

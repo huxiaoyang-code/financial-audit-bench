@@ -1,12 +1,9 @@
-# Grading
+# 评分
 
 ```bash
 uv run fab run --model gpt-6-astra --grade
 ```
 
-Requires LibreOffice and grader API credentials. The grader recalculates workbook
-copies, validates templates, and applies deterministic and LLM-based rubric checks.
-Unchanged template content does not earn credit.
+需要安装 LibreOffice 并配置评审模型 API 凭据。评分器会重算工作簿副本、校验模板，并执行确定性检查与基于 LLM 的评分细则检查。未改动的模板内容不会得分。
 
-Each trial saves scores and feedback in `verifier/report.json` and annotated
-workbooks in `verifier/annotated/`. Judge settings are in [judge.py](judge.py).
+每次试验的分数与反馈保存在 `verifier/report.json`，带批注的工作簿保存在 `verifier/annotated/`。评审配置见 [judge.py](judge.py)。

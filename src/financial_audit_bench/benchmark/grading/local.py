@@ -30,7 +30,7 @@ from .results import (
 
 def require_libreoffice() -> None:
     if shutil.which("soffice") is None:
-        raise ValueError("Local grading requires LibreOffice (soffice on PATH).")
+        raise ValueError("本地评分需要 LibreOffice（请确保 soffice 位于 PATH 中）。")
 
 
 def copy_job(source: Path, output: Path) -> None:
@@ -113,8 +113,8 @@ def grade_job(
             continue  # The per-trial grader records the task/input error below.
     errors = recalculation_cache.prepare(sources)
     print(
-        f"Prepared shared recalculation for {job_dir.name}: {len(sources)} workbooks, "
-        f"{len(errors)} errors; batch size {BATCH_SIZE}.",
+        f"已为 {job_dir.name} 准备共享重算：{len(sources)} 个工作簿，"
+        f"{len(errors)} 个错误；每批 {BATCH_SIZE} 个。",
         flush=True,
     )
 

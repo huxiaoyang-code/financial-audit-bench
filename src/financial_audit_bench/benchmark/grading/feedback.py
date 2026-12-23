@@ -51,11 +51,11 @@ CHECK_COLORS = {
 
 
 COLOR_LEGEND = (
-    "Colors: deterministic pass = cyan, fail = pink; LLM pass = lime, fail = violet."
+    "颜色说明：确定性检查通过 = 青色，未通过 = 粉色；LLM 评审通过 = 黄绿色，未通过 = 紫色。"
 )
 
 
-SHARED_CELL_RULE = "Shared cells show failures first; deterministic checks take priority when results match."
+SHARED_CELL_RULE = "同一单元格有多个结果时优先显示未通过项；结果相同时确定性检查优先。"
 
 
 GRADING_FORMULA = 'N("Financial Audit Bench grading")=0'
@@ -81,26 +81,26 @@ def _summary_link(
 
 def _unlocated_label(rule: dict, result: dict) -> str:
     if result.get("status") == "needs_review":
-        return "Unresolved lookup — needs review"
+        return "查找未解决 — 需要人工复核"
     if rule.get("kind") in TABLE_CHECKS and type(result.get("passed")) is bool:
-        return "Table check passed" if result["passed"] else "Table check failed"
+        return "表格检查通过" if result["passed"] else "表格检查未通过"
     return (
-        "Answer not located — scored 0"
+        "未找到答案 — 计 0 分"
         if result.get("passed") is False
-        else "Evaluation error — no score"
+        else "评测错误 — 不计分"
     )
 
 
 def _verdict_label(rule: dict, result: dict) -> str:
     if rule.get("kind") == "notes_have_context" and result.get("passed") is False:
-        return "Wrong (shared)"
+        return "错误（共享项）"
     if result.get("status") == "needs_review":
-        return "Needs review"
+        return "需要复核"
     if result.get("passed") is True:
-        return "Correct"
+        return "正确"
     if result.get("passed") is False:
-        return "Wrong (0)"
-    return "No score"
+        return "错误（0 分）"
+    return "不计分"
 
 
 def add_grading_summary(
@@ -110,7 +110,7 @@ def add_grading_summary(
     for sheet in list(workbook):
         if is_grading_summary(sheet):
             workbook.remove(sheet)
-    sheet = workbook.create_sheet("Grading Summary", 0)
+    sheet = workbook.create_sheet("评分摘要", 0)
     sheet.sheet_properties.codeName = SUMMARY_MARKER
     sheet.sheet_properties.tabColor = "233B53"
     sheet.sheet_view.showGridLines = False
@@ -170,15 +170,15 @@ def add_grading_summary(
         lines = sum(max(1, len(wrap(part, width=width))) for part in value.split("\n"))
         return max(30, 14 * lines + 12)
 
-    text(1, "Grading summary", size=22, bold=True, height=36)
+    text(1, "评分摘要", size=22, bold=True, height=36)
     text(2, rubric["output"], size=10, font_color=muted, height=24)
     for cell in sheet[2]:
         cell.border = Border(bottom=Side(style="thin", color=line))
     sheet.row_dimensions[3].height = 10
-    text(4, "Overall score", end=2, bold=True, color="F0F4F8", height=40)
+    text(4, "总分", end=2, bold=True, color="F0F4F8", height=40)
     text(
         4,
-        score if score is not None else "Unavailable",
+        score if score is not None else "不可用",
         3,
         5,
         size=26,
@@ -189,13 +189,13 @@ def add_grading_summary(
     ).number_format = "0.00%"
     text(
         5,
-        "Points earned / possible",
+        "得分 / 满分",
         end=2,
         color="F0F4F8",
         font_color=muted,
         height=28,
     )
-    points = totals["earned_points"] if score is not None else "Unavailable"
+    points = totals["earned_points"] if score is not None else "不可用"
     text(
         5,
         f"{points} / {totals['possible_points']}",
@@ -208,7 +208,7 @@ def add_grading_summary(
     )
     text(
         6,
-        "Grading method",
+        "评分方法",
         end=2,
         color=ink,
         font_color="FFFFFF",
@@ -218,7 +218,7 @@ def add_grading_summary(
     )
     text(
         6,
-        "Points / possible",
+        "得分 / 满分",
         3,
         3,
         color=ink,
@@ -230,7 +230,7 @@ def add_grading_summary(
     )
     text(
         6,
-        "Score",
+        "得分率",
         4,
         5,
         color=ink,
@@ -240,11 +240,11 @@ def add_grading_summary(
         align="right",
         height=24,
     )
-    for row, kind, label in ((7, "deterministic", "Deterministic"), (8, "llm", "LLM")):
+    for row, kind, label in ((7, "deterministic", "确定性检查"), (8, "llm", "LLM 评审")):
         subset = [c for c in results if check_type(rules[c["id"]], c) == kind]
         summary = score_summary(subset)
         count = (
-            summary["earned_points"] if summary["score"] is not None else "Unavailable"
+            summary["earned_points"] if summary["score"] is not None else "不可用"
         )
         color = "F6F8FA" if row == 8 else "FFFFFF"
         text(row, label, end=2, bold=True, color=color)
@@ -261,8 +261,8 @@ def add_grading_summary(
     sheet.row_dimensions[9].height = 10
     text(
         10,
-        "Cell links open graded answers; header links provide context only. "
-        "Empty-row documentation checks share one point per workpaper.",
+        "单元格链接可跳转到被评分的答案；表头链接仅提供上下文。"
+        "空行文档检查在每个工作底稿中共用 1 分。",
         size=9,
         font_color=muted,
         height=30,
@@ -289,11 +289,15 @@ def add_grading_summary(
     row, linked_cells, context_links = 14, 0, 0
     for kind, outcome, items in groups:
         color = CHECK_COLORS[kind][outcome] if kind != "ungraded" else "E7E6E6"
-        label = ("LLM" if kind == "llm" else "Deterministic") + ": " + outcome.title()
-        unit = "check" if len(items) == 1 else "checks"
+        if kind == "ungraded":
+            label = "未评分"
+        else:
+            label = ("LLM 评审" if kind == "llm" else "确定性检查") + ": " + (
+                "已通过" if outcome == "passed" else "未通过"
+            )
         text(
             row,
-            f"{label if kind != 'ungraded' else 'Not graded'} ({len(items)} {unit})",
+            f"{label}（{len(items)} 项）",
             color="EDF2F7",
             bold=True,
             size=12,
@@ -301,7 +305,7 @@ def add_grading_summary(
         ).border = Border(left=Side(style="thick", color=color))
         row += 1
         for column, label in enumerate(
-            ("#", "Criterion", "Worksheet", "Cell", "Result"), 1
+            ("#", "评分项", "工作表", "单元格", "结果"), 1
         ):
             text(
                 row,
@@ -317,7 +321,7 @@ def add_grading_summary(
             )
         row += 1
         if not items:
-            text(row, "No checks in this group.", size=11, font_color=muted)
+            text(row, "该分组中没有检查项。", size=11, font_color=muted)
             row += 1
         for number, result in enumerate(items, 1):
             rule = rules[result["id"]]
@@ -325,7 +329,7 @@ def add_grading_summary(
                 rule.get("description") or result.get("description") or result["id"]
             )
             if rule.get("kind") == "notes_have_context":
-                description += "\nShared one-point criterion across all tables."
+                description += "\n该评分项在所有工作表中共用 1 分。"
             context = None
             if not locations.get(result["id"]) and not (
                 rule.get("kind") in UNHIGHLIGHTED_PASSES
@@ -350,8 +354,11 @@ def add_grading_summary(
                     None,
                 )
                 if context:
+                    role_label = (
+                        "表头" if context["role"] == "table_header" else "章节标题"
+                    )
                     description += (
-                        f"\nOpen {context['role'].replace('_', ' ')} (not graded): "
+                        f"\n打开{role_label}（不计分）："
                         f"{context['sheet']}!{context['cell']}"
                     )
             for index, location in enumerate(locations.get(result["id"]) or [None]):
@@ -439,8 +446,8 @@ def add_grading_summary(
     sheet.page_setup.fitToWidth = 1
     sheet.page_setup.fitToHeight = 0
     sheet.sheet_properties.pageSetUpPr.fitToPage = True
-    sheet.oddFooter.left.text = "Financial Audit Bench"
-    sheet.oddFooter.right.text = "Page &P of &N"
+    sheet.oddFooter.left.text = "FinancialAuditBench"
+    sheet.oddFooter.right.text = "第 &P 页，共 &N 页"
     for footer in (sheet.oddFooter.left, sheet.oddFooter.right):
         footer.size, footer.color = 8, muted
     for tab in workbook:
@@ -504,7 +511,7 @@ def check_type(check: dict, result: dict | None = None) -> str:
 
 
 def check_type_label(check: dict, result: dict | None = None) -> str:
-    return "LLM" if check_type(check, result) == "llm" else "Deterministic"
+    return "LLM 评审" if check_type(check, result) == "llm" else "确定性检查"
 
 
 def grading_comment(
@@ -514,7 +521,7 @@ def grading_comment(
     original = submitted_comment_text(existing) or ""
     feedback = []
     if highlight and len(explanations) > 1:
-        feedback.append("Highlight: " + highlight)
+        feedback.append("高亮结果：" + highlight)
     feedback.extend(explanations)
     text = (
         original
@@ -523,7 +530,7 @@ def grading_comment(
         + "\n\n".join(feedback)
         + GRADING_COMMENT_END
     )
-    comment = copy(existing) if existing else Comment("", "Financial Audit Bench")
+    comment = copy(existing) if existing else Comment("", "FinancialAuditBench")
     comment.text = text
     comment.width = max(comment.width, 440)
     lines = sum(max(1, (len(line) + 64) // 65) for line in text.splitlines())
@@ -536,25 +543,25 @@ def check_explanation(check: dict, result: dict, tolerance: Decimal) -> str:
     description = (
         check.get("description")
         or result.get("description")
-        or "Required workbook value"
+        or "要求的工作簿取值"
     )
-    verdict = "Passed" if result["passed"] else "Failed"
-    lines = [f"{check_type_label(check, result)} / {verdict}", f"Check: {description}"]
+    verdict = "通过" if result["passed"] else "未通过"
+    lines = [f"{check_type_label(check, result)} / {verdict}", f"检查项：{description}"]
     if result.get("grading_method") == "llm_table":
-        lines.append("Method: table review after multiple row matches.")
+        lines.append("方法：匹配到多行后按表格复核。")
     if check.get("kind") == "llm":
         expected = check.get("expected", result.get("expected"))
         if expected and expected != description:
-            lines.append(f"Expected: {expected}")
+            lines.append(f"预期：{expected}")
     else:
         expected_text = expectation(check, tolerance)
         if expected_text:
-            lines.append("Expected: " + expected_text)
+            lines.append("预期：" + expected_text)
     # Passing messages usually repeat the result. Failed explanations are useful.
     if not result["passed"] and result.get("message"):
-        lines.append("Reason: " + result["message"])
+        lines.append("原因：" + result["message"])
     if check.get("kind") == "notes_have_context":
-        lines.append("Scoring: one point shared across all tables in this workpaper.")
+        lines.append("计分：该评分项在本工作底稿的所有工作表中共享 1 分。")
     return "\n".join(lines)
 
 

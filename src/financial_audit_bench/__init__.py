@@ -1,1 +1,1 @@
-"""Financial Audit Bench."""
+"""FinancialAuditBench（中文汉化版）。"""
